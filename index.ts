@@ -1,5 +1,4 @@
-import { webhookCallback } from "https://deno.land/x/grammy@v1.9.2/mod.ts";
-import { serve } from "https://deno.land/x/sift@0.6.0/mod.ts";
+import { webhookCallback } from "https://deno.land/x/grammy@v1.9.0/mod.ts";
 // You might modify this to the correct way to import your `Bot` object.
 import { bot } from "./bot.ts";
 import { appConfig } from "./configs/appConfig.ts";
@@ -9,8 +8,13 @@ import { tzMoment } from "./utils/tzMoment.ts";
 
 const handleUpdate = webhookCallback(bot, "std/http");
 
-serve({
-  ["/" + appConfig.botApiKey]: async (req) => {
+const webhookPath = "/" + appConfig.botApiKey;
+const remindPath = `/remind/${appConfig.botApiKey}`;
+
+Deno.serve(async (req) => {
+  const { pathname } = new URL(req.url);
+
+  if (pathname === webhookPath) {
     if (req.method == "POST") {
       try {
         return await handleUpdate(req);
@@ -19,8 +23,9 @@ serve({
       }
     }
     return new Response();
-  },
-  [`/remind/${appConfig.botApiKey}`]: async (req) => {
+  }
+
+  if (pathname === remindPath) {
     try {
       const currHour = tzMoment().format("ha")
       const toBeReminded = await DbQueries.getChallengesToBeReminded(currHour)
@@ -62,8 +67,11 @@ Here's the current progress for today:${Object.entries(challenge.participants).m
     }
 
     return new Response(`error - forbidden`);
-  },
-  "/": () => {
+  }
+
+  if (pathname === "/") {
     return new Response("Hello world!");
-  },
+  }
+
+  return new Response("Not Found", { status: 404 });
 });

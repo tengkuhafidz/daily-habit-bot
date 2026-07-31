@@ -19,7 +19,7 @@ bot.api.setMyCommands([
     { command: "last_month", description: "Get previous month's stats" },
     { command: "stats", description: "Get overall stats to date" },
     { command: "end", description: "End the current challenge" }
-]);
+]).catch((err) => console.error("setMyCommands ERROR:", err));
 
 bot.command("start", (ctx) => CommandTriggers.start(ctx));
 bot.command("initiate", async (ctx) => await CommandTriggers.initiate(ctx))
@@ -66,4 +66,7 @@ bot.on("message", async (ctx) => {
 
 // =============================================================================
 
-bot.start();
+// NOTE: Do not call bot.start() here. This bot runs in webhook mode (see
+// index.ts), and long polling cannot run alongside a webhook -- Telegram
+// rejects the second consumer with 409 Conflict. webhookCallback() calls
+// bot.init() internally, so no explicit start is needed.
